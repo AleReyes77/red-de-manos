@@ -216,6 +216,8 @@ export class Internet {
   }
 
   #soltar() {
+    // Primero se despide: hay alojamientos que tardan diez segundos en notar un cierre.
+    for (const c of [...this.#citas.values()]) this.#retirar(c);
     if (this.#cable) this.#caer(this.#cable);
   }
 

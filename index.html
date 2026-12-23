@@ -6,7 +6,7 @@
     <!-- Solo se permite el propio sitio; si hay relevo de internet, también él. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' wss://red-de-manos-relevo.onrender.com; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>Red de Manos: laboratorio</title>
     <link rel="icon" href="icono.svg" type="image/svg+xml" />

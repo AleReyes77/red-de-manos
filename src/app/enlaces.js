@@ -3,6 +3,8 @@
  * entre ventanas del mismo navegador en la laptop y, si hay internet, un relevo.
  */
 
+import { RELE } from './rele.js';
+
 /** @typedef {import('../core/mesh/nodo.js').Enlace} Enlace */
 
 /** @returns {Enlace} */
@@ -156,7 +158,10 @@ const servidorConRele = () =>
     () => false,
   );
 
-/** Conexión con el relevo. @param {string} url @returns {import('../core/mesh/internet.js').Cable} */
+/**
+ * Conexión con el relevo. Si es el de esta misma página y no lo trae (Go Live), usa el de internet.
+ * @param {string} url @returns {import('../core/mesh/internet.js').Cable}
+ */
 export function abrirCable(url) {
   /** @type {WebSocket | null} */
   let w = null;
@@ -173,8 +178,8 @@ export function abrirCable(url) {
     alRecibir: null,
     alCerrar: null,
   };
-  const abrir = () => {
-    w = new WebSocket(url);
+  const abrir = (/** @type {string} */ donde) => {
+    w = new WebSocket(donde);
     w.binaryType = 'arraybuffer';
     w.onmessage = ({ data }) => {
       // Un relevo solo habla en binario: lo demás es otro servidor.
@@ -184,11 +189,12 @@ export function abrirCable(url) {
     w.onclose = () => c.alCerrar?.();
   };
   // Se pregunta en cada intento: en el mismo puerto puede haber cambiado el servidor.
-  if (new URL(url).host !== location.host) abrir();
+  if (new URL(url).host !== location.host) abrir(url);
   else
     void servidorConRele().then((si) => {
       if (cerrado) return;
-      if (si) abrir();
+      if (si) abrir(url);
+      else if (RELE) abrir(RELE);
       else c.alCerrar?.();
     });
   return c;

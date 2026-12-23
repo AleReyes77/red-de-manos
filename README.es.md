@@ -30,7 +30,8 @@ No hay que instalar ni compilar nada. El laboratorio tiene tres partes:
    de cada uno.
 2. **Malla.** Doce teléfonos simulados que usan el mismo motor que la app. Se pueden mover y apagar.
 3. **La app.** Dos teléfonos dentro de la página que se escriben y se llaman entre sí. Con «Alejar los
-   teléfonos» se ve cómo pasan a internet; esa parte necesita `npm start` (o F5 en Visual Studio Code).
+   teléfonos» se ve cómo pasan a internet; si se abre con `npm start` o F5, no necesita
+   internet de verdad.
 
 ## En el teléfono
 
@@ -43,7 +44,8 @@ Android 10 o más nuevo. Los pasos para instalar y probar con dos teléfonos est
 - **Llamada:** en vivo, hasta tres saltos de distancia.
 - **Llevar mensajes de otros:** cada teléfono guarda y reenvía, también con la pantalla apagada.
 - **Internet, si hay:** llega a personas lejanas a través de un relevo que no puede leer nada. Basta que un
-  teléfono del grupo tenga señal. Para usarlo en teléfonos hay que alojar ese relevo: ver
+  teléfono del grupo tenga señal. El relevo está en un plan gratuito que se duerme si nadie lo usa y tarda
+  cerca de un minuto en despertar: sirve para probar, no para una emergencia. Ver
   [docs/internet.md](docs/internet.md).
 
 ## Cómo funciona
@@ -72,8 +74,8 @@ Las decisiones están en [docs/diseno.md](docs/diseno.md).
 ## Privacidad
 
 - El video se procesa en memoria: no se guarda ni se envía.
-- Mientras no se configure un relevo, la app Android no pide permiso de internet y Android le impide
-  conectarse. Con relevo, solo puede conectarse a él.
+- La app solo puede conectarse al relevo, y se puede apagar en el perfil. Si se compila sin dirección de
+  relevo, ni siquiera pide permiso de internet.
 - El relevo pasa bytes cifrados y no guarda nada. Ve direcciones de internet, horas y tamaños; no ve las
   señas ni quiénes son.
 - La librería de captura intenta enviar estadísticas a Google; aquí ese envío está bloqueado.

@@ -43,8 +43,8 @@ tras grabar, cuánto tarda en llegar una seña y a cuántos metros se pierde el 
 
 ## Por internet
 
-Los teléfonos solo usan internet si la app se compiló con la dirección de un relevo
-([internet.md](internet.md)). Sin ella no aparece nada de internet en la app. Con ella:
+La app usa el relevo que está en `src/app/rele.js` ([internet.md](internet.md)). Si nadie lo ha usado en un
+rato, la primera conexión puede tardar cerca de un minuto.
 
 | Prueba                                                   | Qué debe pasar                                           |
 | -------------------------------------------------------- | -------------------------------------------------------- |

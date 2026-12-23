@@ -43,13 +43,13 @@ seguro puede comparar los cuatro símbolos de seguridad en una llamada.
 ## Probarlo en la computadora
 
 Con F5 en Visual Studio Code o con `npm start`, el servidor local trae su propio relevo. En el
-laboratorio, enciende los dos teléfonos y toca **Alejar los teléfonos**. Go Live no trae relevo: ahí la app
-funciona igual, pero solo de cerca.
+laboratorio, enciende los dos teléfonos y toca **Alejar los teléfonos**. Go Live no trae relevo y usa el
+de internet.
 
 ## Ponerlo en teléfonos reales
 
-Falta alojar el relevo, porque los teléfonos deben poder encontrarlo. Es un solo archivo de Node, sin
-dependencias:
+La app de este repositorio usa `wss://red-de-manos-relevo.onrender.com/rele`, alojado en Render. Quien
+publique su propia versión debe alojar el suyo. Es Node, sin dependencias:
 
 ```
 npm run rele
@@ -79,7 +79,7 @@ aprueba. Lo que hay que saber del plan gratis:
 
 ### Conectar la app
 
-Cuando exista la dirección:
+Para usar otro relevo:
 
 1. Ponla en `src/app/rele.js`: `export const RELE = 'wss://sitio/rele';`
 2. Añade `wss://sitio` a `connect-src` en `app.html` e `index.html`. Una prueba avisa si no coinciden.

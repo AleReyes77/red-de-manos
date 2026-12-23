@@ -367,7 +367,7 @@ $('abrir-telefonos').onclick = () => {
   $('distancia').hidden = false;
 };
 
-/** Comprueba si esta página tiene un relevo que conteste. @returns {Promise<boolean>} */
+/** Comprueba si algún relevo contesta. @returns {Promise<boolean>} */
 const hayRele = () =>
   new Promise((ok) => {
     const url = direccionRele();
@@ -382,7 +382,7 @@ const hayRele = () =>
       };
     c.alRecibir = () => fin(true);
     c.alCerrar = () => fin(false);
-    setTimeout(() => fin(false), 2500);
+    setTimeout(() => fin(false), 5000);
   });
 
 alternar('alejar', async (lejos) => {
@@ -390,7 +390,7 @@ alternar('alejar', async (lejos) => {
   if (lejos && !(await hayRele())) {
     $('alejar').setAttribute('aria-pressed', 'false');
     dice.textContent = navigator.onLine
-      ? 'Go Live no trae relevo de internet. Para esta prueba, abre el laboratorio con F5 en Visual Studio Code o con npm start.'
+      ? 'El relevo de internet no contesta. Si estaba dormido, despierta en cerca de un minuto: espera y vuelve a tocar el botón.'
       : 'Ahora no hay internet.';
     return;
   }

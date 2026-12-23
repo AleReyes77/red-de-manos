@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { RELE } from '../src/app/rele.js';
+import { RELE, direccionRele } from '../src/app/rele.js';
 import { deHex } from '../src/core/bytes.js';
 import { citaCon, citaDeCodigo, crearIdentidad } from '../src/core/crypto.js';
 import { INVITACION_MS, Internet } from '../src/core/mesh/internet.js';
@@ -31,6 +31,8 @@ class Mundo extends Simulador {
   /** Un relevo tramposo: qué entrega en lugar de cada trama. @type {((b: Uint8Array) => Uint8Array[]) | null} */
   altera = null;
   hayRele = true;
+  /** El alojamiento tarda en decirle al relevo que una conexión se cerró. */
+  cierreLento = false;
   cables = new Set();
 
   async persona(x, y, { internet = true, ...o } = {}) {
@@ -57,7 +59,7 @@ class Mundo extends Simulador {
       if (!c.abierto) return;
       c.abierto = false;
       this.cables.delete(c);
-      v?.salir();
+      if (!this.cierreLento) v?.salir();
       queueMicrotask(() => c.alCerrar?.());
     };
     c.enviar = (b) => {
@@ -282,6 +284,18 @@ test('al acercarse se deja internet y al alejarse se vuelve a él', async () => 
   assert.ok((await m.hasta(() => b.nodo.medioDe(a.id) === 'internet', 20_000)) >= 0);
 });
 
+test('al apagar internet la otra persona lo sabe enseguida', async () => {
+  const m = new Mundo(),
+    a = await m.persona(0, 0),
+    b = await m.persona(1000, 0);
+  await m.conocer(a, b);
+  assert.ok((await m.hasta(() => b.nodo.medioDe(a.id) === 'internet', 10_000)) >= 0);
+  m.cierreLento = true;
+  a.i.encender(false);
+  await m.avanzar(500);
+  assert.deepEqual(b.nodo.vecinos, []);
+});
+
 test('basta que un teléfono del grupo tenga internet', async () => {
   const m = new Mundo(),
     a = await m.persona(0, 0, { internet: false, nombre: 'A' }),
@@ -456,6 +470,16 @@ test('el relevo atiende WebSocket de verdad', async (t) => {
   await hasta(() => b.xs.at(-1)[0] === TRAMA.cierra);
   assert.equal((await abre(url.replace('/rele', '/otra'))).xs.length, 0);
   b.w.close();
+});
+
+test('la laptop prueba con su propio relevo y los teléfonos usan el de internet', (t) => {
+  t.after(() => Reflect.deleteProperty(globalThis, 'location'));
+  const en = (/** @type {string} */ u) => {
+    Object.defineProperty(globalThis, 'location', { value: new URL(u), configurable: true });
+    return direccionRele();
+  };
+  assert.equal(en('http://127.0.0.1:5530/app.html'), 'ws://127.0.0.1:5530/rele');
+  assert.equal(en('https://red-de-manos.invalid/app.html'), RELE || null);
 });
 
 test('las páginas solo pueden conectarse al propio sitio y al relevo configurado', () => {

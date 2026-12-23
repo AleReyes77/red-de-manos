@@ -30,7 +30,8 @@ There is nothing to install or build. The lab has three parts:
    each.
 2. **Mesh.** Twelve simulated phones running the same engine as the app. Drag them or turn them off.
 3. **The app.** Two phones inside the page that can message and call each other. “Alejar los teléfonos”
-   moves them apart so they switch to the internet; that part needs `npm start` (or F5 in VS Code).
+   moves them apart so they switch to the internet; when opened with `npm start` or F5 it
+   does not need a real internet connection.
 
 ## On a phone
 
@@ -43,7 +44,8 @@ Android 10 or newer. Installation and a two-phone test script are in
 - **Call:** live, up to three hops away.
 - **Carrying messages for others:** every phone stores and forwards, even with the screen off.
 - **Internet, when available:** reaches distant people through a relay that cannot read anything. One phone
-  with a signal is enough for the whole group. Using it on phones requires hosting that relay: see
+  with a signal is enough for the whole group. The relay runs on a free plan that sleeps when nobody uses it
+  and takes about a minute to wake up: fine for testing, not for an emergency. See
   [docs/internet.md](docs/internet.md) (Spanish).
 
 ## How it works
@@ -72,8 +74,8 @@ Design decisions are in [docs/diseno.md](docs/diseno.md) (Spanish).
 ## Privacy
 
 - Video is processed in memory. It is never stored or sent.
-- Until a relay is configured, the Android app does not request the internet permission, so Android itself
-  keeps it offline. With a relay, that is the only place it can connect to.
+- The app can only connect to the relay, and that can be turned off in the profile. Built without a relay
+  address, it does not even request the internet permission.
 - The relay passes encrypted bytes and stores nothing. It sees internet addresses, times and sizes, not the
   signing or who the people are.
 - The capture library tries to send usage statistics to Google; that request is blocked here.
