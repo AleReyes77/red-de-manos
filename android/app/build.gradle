@@ -12,6 +12,9 @@ def copiarWeb = tasks.register('copiarWeb', Sync) {
     into web
 }
 
+// Sin dirección de relevo, la app no pide permiso de internet.
+def rele = (providers.fileContents(rootProject.layout.projectDirectory.file('../src/app/rele.js')).asText.get() =~ /RELE = '([^']*)'/)[0][1]
+
 android {
     namespace = 'ni.reddemanos.app'
     compileSdk = 36
@@ -32,6 +35,10 @@ android {
     }
     sourceSets {
         main { assets.directories.add(web.get().asFile.path) }
+        if (rele) {
+            debug { manifest.srcFile 'src/internet/AndroidManifest.xml' }
+            release { manifest.srcFile 'src/internet/AndroidManifest.xml' }
+        }
     }
     lint {
         abortOnError = true

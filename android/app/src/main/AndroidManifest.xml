@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No pide INTERNET: Android impide que la app se conecte a la red. -->
+<!-- INTERNET no está aquí. Solo se añade (src/internet) si src/app/rele.js tiene la dirección de un
+     relevo; sin ella, Android impide que la app se conecte a la red. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />

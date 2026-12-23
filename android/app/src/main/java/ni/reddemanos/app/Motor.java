@@ -130,7 +130,10 @@ final class Motor implements BleMesh.Oyente {
             if (SITIO.equals(u.getHost()) && ruta != null && ruta.length() > 1 && !ruta.contains("..")) {
                 try {
                     WebResourceResponse x = new WebResourceResponse(tipo(ruta), null, app.getAssets().open(ruta.substring(1)));
-                    x.setResponseHeaders(Map.of("Cache-Control", "no-store", "X-Content-Type-Options", "nosniff"));
+                    // Los hilos de captura no heredan los límites de la página: se les ponen aquí.
+                    x.setResponseHeaders(ruta.endsWith(".html")
+                        ? Map.of("Cache-Control", "no-store", "X-Content-Type-Options", "nosniff")
+                        : Map.of("Cache-Control", "no-store", "X-Content-Type-Options", "nosniff", "Content-Security-Policy", "connect-src 'self'"));
                     return x;
                 } catch (IOException e) { Log.w(TAG, "No está en la app: " + ruta); }
             }
@@ -197,7 +200,8 @@ final class Motor implements BleMesh.Oyente {
 
     /** Marca el paso de la malla. La página no puede: Android frena sus relojes al ocultarse. */
     private void tic() {
-        if (malla != null) decir("RDM.tic()");
+        // También sin Bluetooth: puede haber enlaces por internet.
+        if (yo != null && !apagadoPorPersona) decir("RDM.tic()");
         ui.postDelayed(this::tic, 500);
     }
 
@@ -220,7 +224,7 @@ final class Motor implements BleMesh.Oyente {
 
     void aLaVista(boolean si) {
         if (malla != null) malla.enPrimerPlano(si);
-        if (si) { avisos.quitarNotificaciones(); apagadoPorPersona = false; encenderSiSePuede(); }
+        if (si) { avisos.quitarNotificaciones(); apagadoPorPersona = false; decir("RDM.pausa(false)"); encenderSiSePuede(); }
     }
 
     /** El botón «atrás»: la página decide; si ya está en el inicio, la app se minimiza. */
@@ -276,7 +280,7 @@ final class Motor implements BleMesh.Oyente {
     void apagar() {
         apagadoPorPersona = true;
         if (malla != null) malla.apagar();
-        decir("RDM.estado(false,true)");
+        decir("RDM.pausa(true);RDM.estado(false,true)");
     }
 
     int enlaces() { return malla == null ? 0 : malla.enlaces(); }

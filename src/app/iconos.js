@@ -30,5 +30,17 @@ export const ICONO = {
   ),
   listo: svg('<path d="m8 25 10 10 22-22"/>'),
   bluetooth: svg('<path d="m14 15 20 18-10 9V6l10 9-20 18"/>'),
+  internet: svg(
+    '<circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c6 5 9 11 9 18s-3 13-9 18c-6-5-9-11-9-18s3-13 9-18z"/>',
+  ),
+  sinInternet: svg(
+    '<path d="M12 11A18 18 0 0 0 37 36M18 7a18 18 0 0 1 23 23M6 24h18M34 24h8M6 6l36 36M15 24c0 7 3 13 9 18M24 6c4 3 7 7 8 12"/>',
+  ),
+  invitar: svg(
+    '<circle cx="19" cy="16" r="8"/><path d="M4 42c1-10 7-15 15-15 4 0 8 1 11 4M37 27v14M30 34h14"/>',
+  ),
+  copiar: svg(
+    '<rect x="17" y="17" width="24" height="24" rx="4"/><path d="M31 9a4 4 0 0 0-3-2H11a4 4 0 0 0-4 4v17a4 4 0 0 0 2 3"/>',
+  ),
   persona: svg('<circle cx="24" cy="15" r="8"/><path d="M8 42c1-10 7-15 16-15s15 5 16 15"/>'),
 };

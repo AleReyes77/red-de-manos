@@ -1,10 +1,11 @@
-/** Pantalla de inicio: quién está cerca, las señas recibidas y el botón de emergencia. */
+/** Pantalla de inicio: a quién se alcanza, las señas recibidas y el botón de emergencia. */
 
 import { ajustar, dibujarPose } from '../avatar/avatar.js';
 import { poseEn } from '../core/skeleton.js';
 import { boton, ficha, h, hace, icono, nombreDe } from './dom.js';
 import { pedirBluetooth } from './enlaces.js';
 import { grabar } from './grabar.js';
+import { invitar } from './invitar.js';
 import { ir } from './pantallas.js';
 import { perfil, verPersona } from './personas.js';
 import { abrirMensaje, portada, reproducir } from './reproductor.js';
@@ -21,13 +22,14 @@ export function inicio(nucleo) {
     clase: 'liso yo',
   });
   const cerca = h('div.cerca'),
+    mundo = h('div.cerca.mundo'),
     lista = h('ul.lista'),
     gente = h('div.gente'),
     franja = h('div');
   const el = h(
     'section.pantalla',
     {},
-    h('header.barra', {}, cerca, h('span.estira'), yo),
+    h('header.barra', {}, cerca, mundo, h('span.estira'), yo),
     franja,
     lista,
     h(
@@ -75,7 +77,12 @@ export function inicio(nucleo) {
       { className: 'vacio' },
       ...(nucleo.nodo.vecinos.length
         ? [icono('mano'), 'Toca a alguien aquí abajo para enviarle una seña.']
-        : [icono('todos'), 'Acerca otro teléfono que tenga la app. Se encuentran solos.']),
+        : [
+            icono('todos'),
+            nucleo.internet.estado === 'conectado'
+              ? 'Acerca otro teléfono que tenga la app, o invita a alguien que está lejos.'
+              : 'Acerca otro teléfono que tenga la app. Se encuentran solos.',
+          ]),
     );
 
   function mensajes() {
@@ -88,7 +95,10 @@ export function inicio(nucleo) {
 
   function red() {
     const { nodo, estado } = nucleo,
-      vs = new Set(nodo.vecinos);
+      enlace = new Set(nodo.vecinos),
+      vs = new Set(nodo.cercanos),
+      lejos = enlace.size - vs.size,
+      net = nucleo.internet.estado;
     yo.replaceChildren(ficha(nodo.perfil));
     cerca.className = `cerca ${vs.size ? '' : 'nadie'}`;
     cerca.setAttribute('role', 'img');
@@ -101,6 +111,22 @@ export function inicio(nucleo) {
           : 'Buscando teléfonos cerca',
     );
     cerca.replaceChildren(icono('todos'), h('b', {}, vs.size ? String(vs.size) : ''));
+    // Sin relevo configurado, internet no existe para la app y no se menciona.
+    mundo.hidden = net === 'sin-servicio';
+    mundo.classList.toggle('sin', net !== 'conectado');
+    mundo.setAttribute('role', 'img');
+    mundo.setAttribute(
+      'aria-label',
+      net === 'conectado'
+        ? `Con internet: ${lejos === 1 ? '1 persona' : `${lejos} personas`}`
+        : net === 'apagado'
+          ? 'Internet apagado'
+          : 'Sin internet',
+    );
+    mundo.replaceChildren(
+      icono(net === 'conectado' ? 'internet' : 'sinInternet'),
+      h('b', {}, lejos ? String(lejos) : ''),
+    );
     franja.replaceChildren(
       ...(estado.permisos && estado.bluetooth
         ? []
@@ -113,24 +139,39 @@ export function inicio(nucleo) {
             ),
           ]),
     );
+    /** 2 cerca, 1 por internet, 0 sin enlace. */
+    const alcance = (p) => (vs.has(p.id) ? 2 : enlace.has(p.id) ? 1 : 0);
     const ps = [...nodo.personas.values()]
-      .sort((a, b) => Number(vs.has(b.id)) - Number(vs.has(a.id)) || b.vista - a.vista)
+      .sort((a, b) => alcance(b) - alcance(a) || b.vista - a.vista)
       .slice(0, 40);
-    gente.hidden = !ps.length;
+    const conInvitar = net === 'conectado' || net === 'buscando';
+    gente.hidden = !ps.length && !conInvitar;
     gente.replaceChildren(
-      ...ps.map((p) =>
-        h(
+      ...(conInvitar
+        ? [
+            h(
+              'button.invita',
+              { type: 'button', onclick: () => ir(() => invitar(nucleo)) },
+              icono('invitar'),
+              h('span', {}, 'Invitar'),
+            ),
+          ]
+        : []),
+      ...ps.map((p) => {
+        const a = alcance(p);
+        return h(
           'button',
           {
             type: 'button',
-            className: vs.has(p.id) ? 'cercana' : '',
-            'aria-label': `${nombreDe(p.perfil)}${vs.has(p.id) ? ', cerca' : ''}`,
+            className: ['', 'lejana', 'cercana'][a],
+            'aria-label': `${nombreDe(p.perfil)}${['', ', por internet', ', cerca'][a]}`,
             onclick: () => ir(() => verPersona(nucleo, p.id)),
           },
           ficha(p.perfil),
+          a === 1 && icono('internet'),
           p.perfil.nombre && h('span', {}, p.perfil.nombre),
-        ),
-      ),
+        );
+      }),
     );
   }
 

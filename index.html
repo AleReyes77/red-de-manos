@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Ninguna conexión sale de este equipo. -->
+    <!-- Solo se permite el propio sitio; si hay relevo de internet, también él. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
@@ -20,7 +20,7 @@
         <h1>Red de Manos</h1>
         <p>
           Mensajes en señas sin internet: viaja el movimiento, no el video, y pasa de teléfono en
-          teléfono.
+          teléfono. Si hay internet, también lo aprovecha.
         </p>
       </header>
 
@@ -119,6 +119,12 @@
             dentro de esta página en lugar de usar Bluetooth.
           </p>
           <button class="boton" id="abrir-telefonos">Encender los dos teléfonos</button>
+          <div id="distancia" hidden>
+            <button class="boton claro" id="alejar" aria-pressed="false">
+              Alejar los teléfonos
+            </button>
+            <p class="resultado" id="por-donde" role="status"></p>
+          </div>
           <div class="telefonos" id="telefonos"></div>
         </section>
       </main>

@@ -1,9 +1,11 @@
 /** Une la malla, el guardado y los enlaces. La interfaz solo habla con esto. */
 
 import { crearIdentidad } from '../core/crypto.js';
+import { Internet } from '../core/mesh/internet.js';
 import { Nodo } from '../core/mesh/nodo.js';
-import { abrirRed, ahora, avisarVecinos } from './enlaces.js';
+import { abrirCable, abrirRed, ahora, avisarVecinos } from './enlaces.js';
 import { Guardado } from './guardado.js';
+import { direccionRele } from './rele.js';
 
 /**
  * @typedef {object} Mensaje
@@ -20,13 +22,15 @@ import { Guardado } from './guardado.js';
  */
 
 const MAXIMO = 300;
+const MAX_PERSONAS = 400;
 
 export class Nucleo extends EventTarget {
   /** @type {Map<string, Mensaje>} */
   mensajes = new Map();
   estado = { bluetooth: true, permisos: true };
-  // Los dos se asignan en abrir(), antes de que nadie más reciba el objeto.
+  // Se asignan en abrir(), antes de que nadie más reciba el objeto.
   nodo = /** @type {Nodo} */ (/** @type {unknown} */ (null));
+  internet = /** @type {Internet} */ (/** @type {unknown} */ (null));
   #g = /** @type {Guardado} */ (/** @type {unknown} */ (null));
   nuevo = false;
 
@@ -59,19 +63,51 @@ export class Nucleo extends EventTarget {
       },
     });
     for (const m of await g.todos('mensajes')) n.mensajes.set(m.id, m);
+    await n.#recordarPersonas();
     await n.nodo.restaurar(await g.todos('malla'));
+    const url = direccionRele();
+    n.internet = new Internet({
+      yo: identidad,
+      ahora,
+      abrir: url ? () => abrirCable(url) : null,
+      alConectar: (e) => n.nodo.conectar(e),
+      lejanas: (max) => n.nodo.lejanas(max, n.#conversadas()),
+      alCambiar: () => n.#avisar('red'),
+      // Se avisa cuando la malla ya guardó a la persona.
+      alUnirse: (id) => queueMicrotask(() => n.#avisar('unida', id)),
+    });
     n.#oir();
-    abrirRed(
-      identidad.id,
-      (e) => n.nodo.conectar(e),
-      (e) => {
+    abrirRed(identidad.id, {
+      alConectar: (e) => n.nodo.conectar(e),
+      alCambiar: (e) => {
         n.estado = e;
         n.#avisar('red');
       },
-      () => n.nodo.tic(),
-    );
+      alTic: () => {
+        n.nodo.tic();
+        n.internet.tic();
+      },
+      alPausar: (si) => n.internet.pausar(si),
+    });
+    n.internet.encender((await g.leer('yo', 'internet')) ?? true);
+    addEventListener('online', () => n.internet.yaMismo());
     void navigator.storage?.persist?.();
     return n;
+  }
+
+  /** La gente conocida se guarda aparte: su aviso en la malla solo dura unas horas. */
+  async #recordarPersonas() {
+    const xs = (await this.#g.todos('personas')).sort((a, b) => b.pared - a.pared);
+    for (const { pared, ...p } of xs.slice(0, MAX_PERSONAS))
+      this.nodo.recordar({ ...p, vista: ahora() - Math.max(0, Date.now() - pared) });
+    for (const p of xs.slice(MAX_PERSONAS)) await this.#g.quitar('personas', p.id);
+  }
+
+  /** Con quién hay mensajes privados. @returns {Set<string>} */
+  #conversadas() {
+    const s = new Set();
+    for (const m of this.mensajes.values()) if (!m.emergencia) s.add(m.mio ? m.para : m.de);
+    return s;
   }
 
   #avisar(tipo, detail) {
@@ -113,9 +149,15 @@ export class Nucleo extends EventTarget {
       }
     });
     nodo.on('serie', (s) => void this.#g.poner('yo', 'serie', s));
-    nodo.on('persona', () => this.#avisar('red'));
-    nodo.on('vecinos', (ids) => {
-      avisarVecinos(ids);
+    nodo.on('persona', ({ id, publica, perfil, serie }) => {
+      void this.#g
+        .poner('personas', id, { id, publica, perfil, serie, pared: Date.now() })
+        .catch((e) => console.warn('No se pudo guardar a la persona:', e));
+      this.#avisar('red');
+    });
+    nodo.on('vecinos', () => {
+      // Con quien solo se habla por internet, Bluetooth debe seguir buscando.
+      avisarVecinos(nodo.cercanos);
       this.#avisar('red');
     });
     nodo.on('llamada', (c) => this.#avisar('llamada', c));
@@ -179,6 +221,12 @@ export class Nucleo extends EventTarget {
     this.mensajes.delete(id);
     void this.#g.quitar('mensajes', id);
     this.#avisar('mensajes');
+  }
+
+  /** @param {boolean} si */
+  async usarInternet(si) {
+    this.internet.encender(si);
+    await this.#g.poner('yo', 'internet', si);
   }
 
   /** @param {import('../core/mesh/mensaje.js').Perfil} p */

@@ -69,21 +69,29 @@ export async function verificar(publica, firma, datos) {
 const importarAcuerdo = (p) =>
   S.importKey('raw', unir(p), { name: 'ECDH', namedCurve: CURVA }, false, []);
 
-async function claveAES(privada, publica, sal, uso) {
-  const secreto = await S.deriveBits(
-    { name: 'ECDH', public: await importarAcuerdo(publica) },
-    privada,
-    256,
+/** Secreto común entre una clave privada y la pública del otro lado. */
+const acuerdo = async (privada, publica) =>
+  new Uint8Array(
+    await S.deriveBits({ name: 'ECDH', public: await importarAcuerdo(publica) }, privada, 256),
   );
+
+const hkdf = (sal, uso) => ({ name: 'HKDF', hash: 'SHA-256', salt: unir(sal), info: texto(uso) });
+
+async function claveDe(secreto, sal, uso) {
   const h = await S.importKey('raw', secreto, 'HKDF', false, ['deriveKey']);
-  return S.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: unir(sal), info: texto(uso) },
-    h,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  );
+  return S.deriveKey(hkdf(sal, uso), h, { name: 'AES-GCM', length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
 }
+
+async function bytesDe(secreto, uso, n) {
+  const h = await S.importKey('raw', secreto, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await S.deriveBits(hkdf(new Uint8Array(0), uso), h, n * 8));
+}
+
+const claveAES = async (privada, publica, sal, uso) =>
+  claveDe(await acuerdo(privada, publica), sal, uso);
 
 const vez = (n) => {
   const v = new Uint8Array(12);
@@ -154,7 +162,12 @@ export async function claveEfimera() {
 export async function sesion(privada, publica, sal, llamo) {
   const ida = await claveAES(privada, publica, sal, 'red-de-manos/1 ida'),
     vuelta = await claveAES(privada, publica, sal, 'red-de-manos/1 vuelta');
-  const [mia, suya] = llamo ? [ida, vuelta] : [vuelta, ida];
+  return dosSentidos(ida, vuelta, llamo);
+}
+
+/** Una clave para cada sentido; cada paquete lleva su número. */
+function dosSentidos(ida, vuelta, primero) {
+  const [mia, suya] = primero ? [ida, vuelta] : [vuelta, ida];
   return {
     /** @param {number} n @param {Uint8Array} d */
     cifrar: async (n, d) =>
@@ -163,6 +176,61 @@ export async function sesion(privada, publica, sal, llamo) {
     descifrar: async (n, d) =>
       new Uint8Array(await S.decrypt({ name: 'AES-GCM', iv: vez(n) }, suya, unir(d))),
   };
+}
+
+/* ---------- encuentros por internet ---------- */
+
+/**
+ * Una cita: la ficha se enseña al relevo; la base no sale del teléfono.
+ * @typedef {{ficha: Uint8Array, base: Uint8Array}} Encuentro
+ */
+
+/** @param {Uint8Array} secreto @returns {Promise<Encuentro>} */
+const encuentro = async (secreto) => ({
+  ficha: await bytesDe(unir(secreto), 'red-de-manos/1 ficha', 16),
+  base: await bytesDe(unir(secreto), 'red-de-manos/1 enlace', 32),
+});
+
+/**
+ * Lo que dos personas que tienen la clave de la otra pueden calcular sin
+ * hablarse. Nadie más llega al mismo resultado.
+ * @param {Identidad} yo @param {Uint8Array} publica
+ */
+export const citaCon = async (yo, publica) =>
+  encuentro(await acuerdo(yo.acuerdo, publica.subarray(65)));
+
+/** Encuentro a partir de un código corto. Es lento a propósito, contra quien pruebe códigos. @param {Uint8Array} codigo */
+export async function citaDeCodigo(codigo) {
+  const k = await S.importKey('raw', unir(codigo), 'PBKDF2', false, ['deriveBits']);
+  return encuentro(
+    new Uint8Array(
+      await S.deriveBits(
+        {
+          name: 'PBKDF2',
+          hash: 'SHA-256',
+          salt: texto('red-de-manos/1 invitacion'),
+          iterations: 600_000,
+        },
+        k,
+        256,
+      ),
+    ),
+  );
+}
+
+/**
+ * Claves de un enlace: hacen falta la base de la cita y las claves de un solo
+ * uso, así que lo grabado hoy no se abre aunque mañana se robe un teléfono.
+ * @param {Uint8Array} base @param {{privada: CryptoKey, publica: Uint8Array}} mia @param {Uint8Array} suya @param {boolean} primero
+ */
+export async function sesionDeCita(base, mia, suya, primero) {
+  const secreto = unir(base, await acuerdo(mia.privada, suya)),
+    sal = primero ? unir(mia.publica, suya) : unir(suya, mia.publica);
+  return dosSentidos(
+    await claveDe(secreto, sal, 'red-de-manos/1 internet ida'),
+    await claveDe(secreto, sal, 'red-de-manos/1 internet vuelta'),
+    primero,
+  );
 }
 
 /* ---------- verificación en persona ---------- */

@@ -41,6 +41,18 @@ pasa por internet.
 Conviene anotar: modelo y versión de Android de cada teléfono, cuánto tarda «leyendo el movimiento»
 tras grabar, cuánto tarda en llegar una seña y a cuántos metros se pierde el enlace.
 
+## Por internet
+
+Los teléfonos solo usan internet si la app se compiló con la dirección de un relevo
+([internet.md](internet.md)). Sin ella no aparece nada de internet en la app. Con ella:
+
+| Prueba                                                   | Qué debe pasar                                           |
+| -------------------------------------------------------- | -------------------------------------------------------- |
+| Acercar los teléfonos y luego apagar el Bluetooth de uno | En unos segundos el círculo de la persona pasa a celeste |
+| Enviar una seña y llamar así                             | Igual que de cerca                                       |
+| Volver a encender el Bluetooth                           | El círculo vuelve a amarillo                             |
+| «Invitar» en uno y poner los seis dibujos en el otro     | Se unen sin haberse acercado nunca                       |
+
 ## Si algo falla
 
 - **No se encuentran.** Revisa que la franja blanca de Bluetooth no aparezca en ninguno. En Android 10

@@ -14,7 +14,7 @@ const FLOJA_MS = 4000;
 const FIN = /** @type {Record<string, string>} */ ({
   'sin respuesta': 'No contestó. Puedes dejarle una seña.',
   rechazada: 'Ahora no puede contestar. Puedes dejarle una seña.',
-  perdida: 'Se alejaron demasiado y la llamada se cortó.',
+  perdida: 'Se perdió la conexión y la llamada se cortó.',
 });
 
 /** @param {import('./nucleo.js').Nucleo} nucleo @param {string} con */

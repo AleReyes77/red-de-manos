@@ -1,9 +1,10 @@
-/** Servidor local para el laboratorio y la app: npm start */
+/** Servidor local para el laboratorio y la app, con su propio relevo: npm start */
 
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { atenderRele } from './rele-ws.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 // El mismo puerto que Go Live, para que los dos vean los mismos mensajes guardados.
@@ -52,6 +53,8 @@ const servidor = createServer((q, r) => {
     'cache-control': 'no-cache',
     'accept-ranges': 'bytes',
     'x-content-type-options': 'nosniff',
+    // Así la página sabe que puede pedirle el relevo; Go Live no lo trae.
+    'x-relevo': 'si',
   };
   // El reproductor de video pide el archivo por partes.
   const m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? '');
@@ -72,6 +75,8 @@ const servidor = createServer((q, r) => {
   r.writeHead(200, { ...cabeza, 'content-length': info.size });
   return createReadStream(f).pipe(r);
 });
+
+atenderRele(servidor);
 
 const url = `http://127.0.0.1:${PUERTO}/`;
 servidor.on('error', (e) => {

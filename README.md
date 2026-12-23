@@ -4,7 +4,10 @@
 
 Sign language messages and calls **with no internet and no cell signal**. The phone turns signing
 into motion, compresses it to a few kilobytes and hands it from phone to phone over Bluetooth. The
-person who receives it sees the signing performed by a 3D avatar.
+person who receives it sees the signing performed by a 3D avatar. When there is internet, it is used too,
+to reach people who are far away.
+
+![The avatar performing three moments of a sign](docs/avatar.png)
 
 Five seconds of signing on video takes hundreds of kilobytes. The same message in Red de Manos
 (“Network of Hands”) takes less than 10 KB, hands and face included.
@@ -26,7 +29,8 @@ There is nothing to install or build. The lab has three parts:
 1. **Capture.** A sample video, your camera or a file, next to the avatar, with the measured size of
    each.
 2. **Mesh.** Twelve simulated phones running the same engine as the app. Drag them or turn them off.
-3. **The app.** Two phones inside the page that can message and call each other.
+3. **The app.** Two phones inside the page that can message and call each other. “Alejar los teléfonos”
+   moves them apart so they switch to the internet; that part needs `npm start` (or F5 in VS Code).
 
 ## On a phone
 
@@ -38,6 +42,9 @@ Android 10 or newer. Installation and a two-phone test script are in
 - **Private sign:** encrypted; only the recipient can open it.
 - **Call:** live, up to three hops away.
 - **Carrying messages for others:** every phone stores and forwards, even with the screen off.
+- **Internet, when available:** reaches distant people through a relay that cannot read anything. One phone
+  with a signal is enough for the whole group. Using it on phones requires hosting that relay: see
+  [docs/internet.md](docs/internet.md) (Spanish).
 
 ## How it works
 
@@ -65,7 +72,10 @@ Design decisions are in [docs/diseno.md](docs/diseno.md) (Spanish).
 ## Privacy
 
 - Video is processed in memory. It is never stored or sent.
-- The Android app does not request the internet permission, so Android itself keeps it offline.
+- Until a relay is configured, the Android app does not request the internet permission, so Android itself
+  keeps it offline. With a relay, that is the only place it can connect to.
+- The relay passes encrypted bytes and stores nothing. It sees internet addresses, times and sizes, not the
+  signing or who the people are.
 - The capture library tries to send usage statistics to Google; that request is blocked here.
 - No accounts and no phone number. Your identity is created on the phone and never leaves it.
 - Phones in between can see who writes to whom, as identifiers, but not the content. Emergencies are
@@ -86,15 +96,16 @@ npm test
 npm run check
 ```
 
-| Folder              | Contents                                                                         |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `src/core`          | Skeleton, codec, crypto and mesh. No screen or network: runs the same everywhere |
-| `src/capture`       | Camera and landmark detection, in worker threads                                 |
-| `src/avatar`        | 3D avatar                                                                        |
-| `src/app`           | Phone screens                                                                    |
-| `src/lab`           | Lab                                                                              |
-| `android`           | Bluetooth, background service and alerts                                         |
-| `tools/entrenar.js` | Re-tunes the codec with more signing                                             |
+| Folder              | Contents                                                                     |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `src/core`          | Skeleton, codec, crypto, mesh and relay. No screen: runs the same everywhere |
+| `src/capture`       | Camera and landmark detection, in worker threads                             |
+| `src/avatar`        | 3D avatar                                                                    |
+| `src/app`           | Phone screens                                                                |
+| `src/lab`           | Lab                                                                          |
+| `android`           | Bluetooth, background service and alerts                                     |
+| `tools/rele.js`     | Internet relay, ready to host                                                |
+| `tools/entrenar.js` | Re-tunes the codec with more signing                                         |
 
 Building the app needs Java 21 and Android SDK 36:
 

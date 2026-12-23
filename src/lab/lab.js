@@ -7,6 +7,8 @@ import { BYTES_CRUDO_CUADRO, error } from '../core/metrics.js';
 import { EmisorVivo } from '../core/vivo.js';
 import { Captura } from '../capture/capture.js';
 import { Grabadora, abrirCamara, analizarArchivo, cerrarCamara } from '../capture/grabadora.js';
+import { abrirCable } from '../app/enlaces.js';
+import { direccionRele } from '../app/rele.js';
 import { ajustar, dibujarPose } from '../avatar/avatar.js';
 import { crearMapa } from './mapa.js';
 
@@ -362,7 +364,42 @@ $('abrir-telefonos').onclick = () => {
       }),
     ),
   );
+  $('distancia').hidden = false;
 };
+
+/** Comprueba si esta página tiene un relevo que conteste. @returns {Promise<boolean>} */
+const hayRele = () =>
+  new Promise((ok) => {
+    const url = direccionRele();
+    if (!url) {
+      ok(false);
+      return;
+    }
+    const c = abrirCable(url),
+      fin = (/** @type {boolean} */ si) => {
+        ok(si);
+        c.cerrar();
+      };
+    c.alRecibir = () => fin(true);
+    c.alCerrar = () => fin(false);
+    setTimeout(() => fin(false), 2500);
+  });
+
+alternar('alejar', async (lejos) => {
+  const dice = $('por-donde');
+  if (lejos && !(await hayRele())) {
+    $('alejar').setAttribute('aria-pressed', 'false');
+    dice.textContent = navigator.onLine
+      ? 'Go Live no trae relevo de internet. Para esta prueba, abre el laboratorio con F5 en Visual Studio Code o con npm start.'
+      : 'Ahora no hay internet.';
+    return;
+  }
+  for (const m of $('telefonos').querySelectorAll('iframe'))
+    m.contentWindow?.postMessage({ t: 'cerca', si: !lejos }, location.origin);
+  dice.textContent = lejos
+    ? 'Ya no se alcanzan de cerca. En unos segundos se encuentran por internet: mira el círculo celeste.'
+    : 'Otra vez están cerca y dejan de usar internet.';
+});
 
 const mapa = crearMapa($('mapa'), {
   alResultado: (t) => {

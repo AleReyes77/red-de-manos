@@ -11,11 +11,16 @@ export class Guardado {
   /** @param {string} nombre @returns {Promise<Guardado>} */
   static abrir(nombre) {
     return new Promise((ok, mal) => {
-      const p = indexedDB.open(nombre, 1);
+      const p = indexedDB.open(nombre, 2);
       p.onupgradeneeded = () => {
-        for (const t of ['yo', 'malla', 'mensajes']) p.result.createObjectStore(t);
+        for (const t of ['yo', 'malla', 'mensajes', 'personas'])
+          if (!p.result.objectStoreNames.contains(t)) p.result.createObjectStore(t);
       };
-      p.onsuccess = () => ok(new Guardado(p.result));
+      p.onsuccess = () => {
+        // Si otra ventana trae una versión más nueva, no se le estorba.
+        p.result.onversionchange = () => p.result.close();
+        ok(new Guardado(p.result));
+      };
       p.onerror = () => mal(p.error);
     });
   }

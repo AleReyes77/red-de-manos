@@ -18,8 +18,9 @@ El primer público es Nicaragua y su Idioma de Señas (ISN).
 2. El mensaje llega aunque los teléfonos no estén conectados al mismo tiempo: cada uno guarda y
    reenvía lo que recibe.
 3. Llamada en vivo entre teléfonos cercanos (hasta 3 saltos).
-4. Nada sale a internet. La app Android no pide ese permiso y las páginas bloquean toda conexión
-   externa, incluida la telemetría de la librería de captura.
+4. Todo funciona sin internet. Si lo hay, se aprovecha como un enlace más, cifrado y a través de un
+   relevo que no puede leer nada. Las páginas bloquean cualquier otra conexión externa, incluida la
+   telemetría de la librería de captura.
 5. La interfaz se entiende sin leer.
 
 ## Lo que no hace
@@ -78,6 +79,21 @@ Hay dos capas. La **base** (brazos, manos y cara) basta para entender y viaja pr
 - Un acuse de recibo viaja de vuelta y borra las copias que ya no hacen falta.
 - **La vida del mensaje se mide por su edad acumulada, no por la hora del reloj:** un teléfono que
   se apagó puede tener la hora mal.
+
+### Internet
+
+La malla no distingue de dónde sale un enlace, así que internet entra como uno más
+(`src/core/mesh/internet.js`). Entre dos caminos a la misma persona se conserva el que no depende de
+internet. El detalle, lo que ve el relevo y cómo alojarlo están en [internet.md](internet.md).
+
+Se descartó la conexión directa entre teléfonos (WebRTC): también necesita un servidor para encontrarse,
+en redes móviles suele acabar pasando por otro, y enseña a cada persona la dirección de la otra.
+
+### Avatar
+
+La cara es una malla de 468 puntos con párpados, labios, nariz y mandíbula. Los 52 puntos que viajan la
+deforman; el resto acompaña por interpolación, así que el mensaje no pesa más. Si en un momento no se vio la
+cara, la cabeza se queda en su sitio **sin gesto**: repetir uno viejo podría cambiar el significado.
 
 ### Llamadas
 

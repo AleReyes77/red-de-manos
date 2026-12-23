@@ -6,6 +6,7 @@
  * @property {() => void} [salir] se llama al dejar la pantalla
  * @property {(tipo: string, d?: any) => void} [al] recibe los eventos de la red
  * @property {() => void} [atras] reemplaza lo que hace el botón «atrás»
+ * @property {string} [con] de quién trata
  */
 
 /** @type {(() => Pantalla)[]} */

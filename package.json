@@ -1,7 +1,7 @@
 {
   "name": "red-de-manos",
   "version": "0.1.0",
-  "description": "Mensajes y llamadas en lengua de señas sin internet: viaja el movimiento, no el video.",
+  "description": "Mensajes y llamadas en lengua de señas, con o sin internet: viaja el movimiento, no el video.",
   "license": "AGPL-3.0-or-later",
   "author": "Alejandro Reyes",
   "private": true,
@@ -11,6 +11,7 @@
   },
   "scripts": {
     "start": "node tools/servidor.js",
+    "rele": "node tools/rele.js",
     "test": "node --test",
     "check": "tsc -p tsconfig.json",
     "instalar": "node tools/instalar.js"

@@ -1,6 +1,6 @@
 /**
- * De dónde salen los enlaces con otros teléfonos: Bluetooth en Android y, en
- * la laptop, un canal entre ventanas del mismo navegador.
+ * De dónde salen los enlaces con otros teléfonos: Bluetooth en Android, un canal
+ * entre ventanas del mismo navegador en la laptop y, si hay internet, un relevo.
  */
 
 /** @typedef {import('../core/mesh/nodo.js').Enlace} Enlace */
@@ -33,8 +33,8 @@ const aBase64 = (b) => {
 };
 const deBase64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
-/** @param {string} yo @param {(e: Enlace) => void} alConectar @param {(e: {bluetooth: boolean, permisos: boolean}) => void} alCambiar @param {() => void} alTic */
-function porBluetooth(yo, alConectar, alCambiar, alTic) {
+/** @param {string} yo @param {Oyente} o */
+function porBluetooth(yo, { alConectar, alCambiar, alTic, alPausar }) {
   /** @type {Map<number, Enlace>} */
   const m = new Map();
   /** @type {any} */ (globalThis).RDM = {
@@ -66,6 +66,10 @@ function porBluetooth(yo, alConectar, alCambiar, alTic) {
     estado(bluetooth, permisos) {
       alCambiar({ bluetooth, permisos });
     },
+    /** La persona apagó la app desde la notificación, o la volvió a abrir. */
+    pausa(si) {
+      alPausar(si);
+    },
     tic() {
       alTic();
     },
@@ -81,6 +85,8 @@ function porVentanas(yo, alConectar) {
   /** @type {Map<string, {e: Enlace, oido: number, sesion: string}>} */
   const m = new Map();
   const mia = crypto.randomUUID();
+  /** El laboratorio puede «alejar» los teléfonos. */
+  let cerca = true;
   const cerrar = (de) => {
     const x = m.get(de);
     if (x) {
@@ -106,7 +112,7 @@ function porVentanas(yo, alConectar) {
     alConectar(e);
   };
   canal.onmessage = ({ data: d }) => {
-    if (d.de === yo) return;
+    if (d.de === yo || !cerca) return;
     if (d.t === 'aqui') {
       const x = m.get(d.de);
       if (x && x.sesion === d.sesion) {
@@ -120,7 +126,13 @@ function porVentanas(yo, alConectar) {
     } else if (d.para === yo && d.t === 'trama') m.get(d.de)?.e.alRecibir?.(d.trama);
     else if (d.para === yo && d.t === 'adios') cerrar(d.de);
   };
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.t !== 'cerca') return;
+    cerca = !!e.data.si;
+    if (!cerca) for (const de of [...m.keys()]) cerrar(de);
+  });
   const saludar = () => {
+    if (!cerca) return;
     canal.postMessage({ t: 'aqui', de: yo, sesion: mia });
     for (const [de, x] of m) if (performance.now() - x.oido > 6000) cerrar(de);
   };
@@ -131,16 +143,74 @@ function porVentanas(yo, alConectar) {
   });
 }
 
+/* ---------- internet ---------- */
+
 /**
- * @param {string} yo @param {(e: Enlace) => void} alConectar @param {(e: {bluetooth: boolean, permisos: boolean}) => void} alCambiar
- * @param {() => void} alTic varias veces por segundo; Android lo marca él mismo porque frena los relojes de una página oculta
+ * ¿El servidor de esta página trae relevo? Hay que preguntarlo antes de abrir un
+ * WebSocket: Go Live se cae si recibe uno que no espera.
+ * @returns {Promise<boolean>}
  */
-export function abrirRed(yo, alConectar, alCambiar, alTic) {
-  if (enAndroid) porBluetooth(yo, alConectar, alCambiar, alTic);
+const servidorConRele = () =>
+  fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(
+    (r) => r.headers.get('x-relevo') === 'si',
+    () => false,
+  );
+
+/** Conexión con el relevo. @param {string} url @returns {import('../core/mesh/internet.js').Cable} */
+export function abrirCable(url) {
+  /** @type {WebSocket | null} */
+  let w = null;
+  let cerrado = false;
+  /** @type {import('../core/mesh/internet.js').Cable} */
+  const c = {
+    enviar: (b) => {
+      if (w?.readyState === WebSocket.OPEN) w.send(/** @type {Uint8Array<ArrayBuffer>} */ (b));
+    },
+    cerrar: () => {
+      cerrado = true;
+      w?.close();
+    },
+    alRecibir: null,
+    alCerrar: null,
+  };
+  const abrir = () => {
+    w = new WebSocket(url);
+    w.binaryType = 'arraybuffer';
+    w.onmessage = ({ data }) => {
+      // Un relevo solo habla en binario: lo demás es otro servidor.
+      if (data instanceof ArrayBuffer) c.alRecibir?.(new Uint8Array(data));
+      else w?.close();
+    };
+    w.onclose = () => c.alCerrar?.();
+  };
+  // Se pregunta en cada intento: en el mismo puerto puede haber cambiado el servidor.
+  if (new URL(url).host !== location.host) abrir();
+  else
+    void servidorConRele().then((si) => {
+      if (cerrado) return;
+      if (si) abrir();
+      else c.alCerrar?.();
+    });
+  return c;
+}
+
+/* ---------- todo junto ---------- */
+
+/**
+ * @typedef {object} Oyente
+ * @property {(e: Enlace) => void} alConectar
+ * @property {(e: {bluetooth: boolean, permisos: boolean}) => void} alCambiar
+ * @property {() => void} alTic varias veces por segundo; Android lo marca él mismo porque frena los relojes de una página oculta
+ * @property {(si: boolean) => void} alPausar
+ */
+
+/** @param {string} yo @param {Oyente} o */
+export function abrirRed(yo, o) {
+  if (enAndroid) porBluetooth(yo, o);
   else {
-    porVentanas(yo, alConectar);
-    alCambiar({ bluetooth: true, permisos: true });
-    setInterval(alTic, 250);
+    porVentanas(yo, o.alConectar);
+    o.alCambiar({ bluetooth: true, permisos: true });
+    setInterval(o.alTic, 250);
   }
 }
 

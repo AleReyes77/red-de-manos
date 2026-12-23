@@ -7,7 +7,7 @@ import { Nucleo } from './nucleo.js';
 import { actual, atras, estoyEnInicio, ir, irDesdeInicio, empezarEn } from './pantallas.js';
 import { inicio } from './inicio.js';
 import { llamada } from './llamada.js';
-import { perfil } from './personas.js';
+import { perfil, verPersona } from './personas.js';
 import { ver } from './ver.js';
 
 const telefono = new URLSearchParams(location.search).get('telefono');
@@ -38,7 +38,7 @@ try {
   throw e;
 }
 
-for (const t of ['mensajes', 'red', 'medio', 'llamada-estado'])
+for (const t of ['mensajes', 'red', 'medio', 'llamada-estado', 'unida'])
   nucleo.addEventListener(t, (/** @type {any} */ e) => actual()?.al?.(t, e.detail));
 
 nucleo.addEventListener('mensaje', (/** @type {any} */ e) => {
@@ -50,6 +50,15 @@ nucleo.addEventListener('mensaje', (/** @type {any} */ e) => {
   avisar([icono(sos ? 'todos' : 'mano'), ficha(nucleo.perfilDe(m.de)), sos && 'Emergencia'], {
     clase: sos ? 'sos' : '',
     alTocar: () => irDesdeInicio(() => ver(nucleo, m.id)),
+    ms: 9000,
+  });
+});
+
+nucleo.addEventListener('unida', (/** @type {any} */ e) => {
+  // Desde la pantalla de invitar ya se pasó a ver a la persona.
+  if (actual()?.con === e.detail) return;
+  avisar([icono('internet'), ficha(nucleo.perfilDe(e.detail)), 'Ya pueden hablar'], {
+    alTocar: () => irDesdeInicio(() => verPersona(nucleo, e.detail)),
     ms: 9000,
   });
 });

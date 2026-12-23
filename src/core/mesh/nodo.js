@@ -1,6 +1,7 @@
 /**
- * Un teléfono dentro de la malla. No sabe si el enlace es Bluetooth, una
- * pestaña del navegador o la simulación: solo recibe y entrega bytes.
+ * Un teléfono dentro de la malla. Da igual si el enlace es Bluetooth, internet,
+ * una pestaña del navegador o la simulación: solo recibe y entrega bytes. Entre
+ * dos caminos a la misma persona prefiere el que no depende de internet.
  */
 
 import { Escritura, Lectura, TramaInvalida, deHex, unir } from '../bytes.js';
@@ -35,6 +36,9 @@ import {
  * @property {((trama: Uint8Array) => void) | null} alRecibir
  * @property {(() => void) | null} alVaciar
  * @property {(() => void) | null} alCerrar
+ * @property {'cerca' | 'internet'} [medio] por defecto, cerca
+ * @property {number} [ventana] bytes que puede haber en camino
+ * @property {(id: string) => void} [alIdentificar] se supo quién está del otro lado
  */
 
 /**
@@ -62,8 +66,12 @@ const TROZO = 480;
 /** Bytes que puede haber esperando en el enlace. */
 const VENTANA = 2400;
 const SIN_DATOS_MS = 15_000;
-const PULSO_MS = 5_000;
-const VECINO_MUDO_MS = 20_000;
+/** Cada cuánto se da señal de vida y cuándo se da por perdido al vecino. Por internet se
+ * habla menos: el relevo avisa si el otro se va, y cada envío gasta batería. */
+const LATIDO = /** @type {const} */ ({
+  cerca: { pulso: 5_000, mudo: 20_000 },
+  internet: { pulso: 25_000, mudo: 70_000 },
+});
 const PRESENCIA_MS = 2 * 3600_000;
 const FALTAS_MAX = 12;
 
@@ -90,6 +98,9 @@ const COLA = /** @type {const} */ ({
  * @property {number} faltas
  * @property {boolean} cerrado
  */
+
+/** @param {Vecino} v */
+const medio = (v) => v.enlace.medio ?? 'cerca';
 
 export class Nodo {
   /** @type {Set<Vecino>} */
@@ -166,6 +177,36 @@ export class Nodo {
     return [...new Set([...this.#vecinos].map((v) => v.id).filter((x) => x !== null))];
   }
 
+  /** Con quién hay enlace directo sin internet. */
+  get cercanos() {
+    return this.vecinos.filter((id) => this.medioDe(id) === 'cerca');
+  }
+
+  /** Cómo se llega ahora a esa persona. @param {string} id @returns {'cerca' | 'internet' | null} */
+  medioDe(id) {
+    const v = [...this.#vecinos].find((w) => w.id === id);
+    return v ? medio(v) : null;
+  }
+
+  /**
+   * Personas sin enlace: primero a quienes se les debe un mensaje, después las preferidas.
+   * @param {number} max @param {Set<string>} [preferidas]
+   */
+  lejanas(max, preferidas = new Set()) {
+    const con = new Set(this.vecinos),
+      debe = new Set(
+        this.almacen
+          .todos()
+          .filter((r) => r.s.de === this.yo.id)
+          .map((r) => r.s.para),
+      ),
+      orden = (id) => (debe.has(id) ? 2 : 0) + (preferidas.has(id) ? 1 : 0);
+    return [...this.personas.values()]
+      .filter((p) => !con.has(p.id) && p.id !== this.yo.id)
+      .sort((a, b) => orden(b.id) - orden(a.id) || b.vista - a.vista)
+      .slice(0, max);
+  }
+
   /** @param {Enlace} enlace */
   conectar(enlace) {
     const t = this.#ahora();
@@ -230,7 +271,7 @@ export class Nodo {
   }
 
   #bombear(v) {
-    while (!v.cerrado && v.enlace.pendiente < VENTANA) {
+    while (!v.cerrado && v.enlace.pendiente < (v.enlace.ventana ?? VENTANA)) {
       const cola = v.colas.find((c) => c.length);
       if (!cola) return;
       const x = cola[0];
@@ -300,10 +341,14 @@ export class Nodo {
       v.enlace.cerrar();
       return;
     }
-    // Si los dos se conectaron a la vez, ambos conservan el mismo enlace.
+    v.enlace.alIdentificar?.(id);
+    if (v.cerrado) return;
+    // Si los dos se conectaron a la vez, ambos conservan el mismo enlace; y si
+    // uno de los caminos es por internet, se quedan con el otro.
     const otro = [...this.#vecinos].find((w) => w !== v && w.id === id);
     if (otro) {
-      const bueno = (w) => w.enlace.iniciado === this.yo.id < id;
+      const bueno = (w) =>
+        medio(v) === medio(otro) ? w.enlace.iniciado === this.yo.id < id : medio(w) === 'cerca';
       if (bueno(otro)) {
         v.enlace.cerrar();
         this.#perdido(v);
@@ -613,10 +658,11 @@ export class Nodo {
   tic() {
     const t = this.#ahora();
     for (const v of [...this.#vecinos]) {
-      if (t - v.oido > VECINO_MUDO_MS) {
+      const { pulso, mudo } = LATIDO[medio(v)];
+      if (t - v.oido > mudo) {
         v.enlace.cerrar();
         this.#perdido(v);
-      } else if (t - v.dijo > PULSO_MS) this.#poner(v, COLA.control, Uint8Array.of(T.pulso));
+      } else if (t - v.dijo > pulso) this.#poner(v, COLA.control, Uint8Array.of(T.pulso));
     }
     let atascado = false;
     for (const [id, p] of this.#pedidos)
@@ -656,6 +702,11 @@ export class Nodo {
     await this.#trabajo;
     await Promise.all([...this.#vecinos].map((v) => v.cadena));
     await this.llamadas.quieto();
+  }
+
+  /** Vuelve a cargar a alguien que ya se conocía. @param {Persona} p */
+  recordar(p) {
+    if (p.id !== this.yo.id && !this.personas.has(p.id)) this.personas.set(p.id, p);
   }
 
   /** Vuelve a cargar lo guardado antes de apagar. @param {any[]} guardados */

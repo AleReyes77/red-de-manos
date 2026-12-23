@@ -1,7 +1,7 @@
 /** Otra persona y el perfil propio. */
 
 import { DIBUJOS, simbolos } from '../core/crypto.js';
-import { COLORES, TONOS, boton, ficha, h } from './dom.js';
+import { COLORES, TONOS, boton, ficha, h, icono } from './dom.js';
 import { pedirBluetooth } from './enlaces.js';
 import { grabar } from './grabar.js';
 import { llamar } from './llamada.js';
@@ -31,7 +31,23 @@ export function verPersona(nucleo, id) {
   const p = nucleo.nodo.personas.get(id),
     barra = h('header.barra', {}, boton('volver', 'Volver', volver));
   if (!p) return { el: h('section.pantalla', {}, barra) };
+  const camino = h('p.camino', { role: 'status' });
+  const pintar = () => {
+    const m = nucleo.nodo.medioDe(id);
+    camino.replaceChildren(
+      ...(m === 'cerca'
+        ? [icono('todos'), 'Cerca']
+        : m === 'internet'
+          ? [icono('internet'), 'Por internet']
+          : [icono('espera'), 'Le llegará cuando haya camino']),
+    );
+  };
+  pintar();
   return {
+    con: id,
+    al: (t) => {
+      if (t === 'red') pintar();
+    },
     el: h(
       'section.pantalla',
       {},
@@ -41,6 +57,7 @@ export function verPersona(nucleo, id) {
         {},
         ficha(p.perfil, 'enorme'),
         p.perfil.nombre && h('h1', {}, p.perfil.nombre),
+        camino,
         h(
           'div.tecla',
           {},
@@ -111,6 +128,23 @@ export function perfil(nucleo) {
     'aria-label': 'Nombre',
     autocomplete: 'off',
   });
+  const net = nucleo.internet.estado,
+    usar = h(
+      'button.interruptor',
+      {
+        type: 'button',
+        role: 'switch',
+        'aria-checked': String(net !== 'apagado'),
+        onclick: () => {
+          const si = usar.getAttribute('aria-checked') !== 'true';
+          usar.setAttribute('aria-checked', String(si));
+          void nucleo.usarInternet(si);
+        },
+      },
+      icono('internet'),
+      h('span', {}, 'Usar internet cuando haya'),
+      h('i', {}),
+    );
   elegir(dibujos, p.dibujo);
   elegir(colores, p.color);
   pinta();
@@ -141,6 +175,14 @@ export function perfil(nucleo) {
             'p.nota',
             {},
             'Estos son tus cuatro dibujos. Compáralos en persona con quien te escribe.',
+          ),
+        !nuevo && net !== 'sin-servicio' && usar,
+        !nuevo &&
+          net !== 'sin-servicio' &&
+          h(
+            'p.nota',
+            {},
+            'Las señas pasan cifradas por un relevo. El relevo ve tu dirección de internet y a qué hora la usas; no ve las señas ni quién eres.',
           ),
       ),
     ),

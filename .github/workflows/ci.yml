@@ -30,9 +30,11 @@ jobs:
           java-version: 21
       - run: ./gradlew assembleDebug lintDebug
         working-directory: android
-      - name: La app no debe pedir internet
+      - name: La app pide internet solo si hay un relevo configurado
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           permisos=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions "$apk")
           echo "$permisos"
-          ! grep -q 'android.permission.INTERNET' <<<"$permisos"
+          pide=$(grep -c 'android.permission.INTERNET' <<<"$permisos" || true)
+          hay=$(grep -c "RELE = 'wss://" src/app/rele.js || true)
+          test "$pide" = "$hay"
