@@ -349,7 +349,8 @@ function suavizar(d, hay, m) {
  * @property {number[][]} brazos hombro I/D, codo I/D, muñeca I/D
  * @property {number[][] | null} manoI 21 puntos
  * @property {number[][] | null} manoD 21 puntos
- * @property {{pos:number[], ejes:number[][], ojos:number, cara:number[][]} | null} cabeza
+ * @property {{pos:number[], ejes:number[][], ojos:number, cara:number[][] | null} | null} cabeza
+ *   sin `cara` cuando en ese momento no se vio: así no se repite un gesto viejo
  */
 
 /**
@@ -392,6 +393,18 @@ export function poseEn(g, cuadro) {
       ojos: g.ojos || 0.25,
       cara,
     };
+  } else {
+    // La cabeza no desaparece: se queda donde se vio por última vez, sin gesto.
+    const k = cercaConCara(g, cerca);
+    if (k >= 0) {
+      const d = (c) => [0, 1, 2].map((i) => g.datos[k * N_CANALES + c + i]);
+      cabeza = {
+        pos: d(C.cabeza),
+        ejes: deVector(d(C.cabeza + 3)),
+        ojos: g.ojos || 0.25,
+        cara: null,
+      };
+    }
   }
   return {
     brazos,
@@ -399,6 +412,13 @@ export function poseEn(g, cuadro) {
     manoD: hay & HAY.manoD ? mano(C.manoD, brazos[5]) : null,
     cabeza,
   };
+}
+
+/** Cuadro con cara más cercano, primero hacia atrás. @param {Grabacion} g @param {number} i @returns {number} -1 si no hay */
+function cercaConCara(g, i) {
+  for (let k = i; k >= 0; k--) if (g.hay[k] & HAY.cara) return k;
+  for (let k = i + 1; k < g.n; k++) if (g.hay[k] & HAY.cara) return k;
+  return -1;
 }
 
 /* ---------- álgebra mínima ---------- */

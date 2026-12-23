@@ -4,5 +4,7 @@
 *.task binary
 *.sena binary
 *.mp4 binary
+*.png binary
 vendor/** -diff linguist-vendored
 src/core/codec/priors.js linguist-generated
+src/avatar/rostro.js linguist-generated

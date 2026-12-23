@@ -20,3 +20,6 @@ De estos videos de Wikimedia Commons solo quedan estadísticas de movimiento en
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | [Alphabets - Ghanaian Sign Language](https://commons.wikimedia.org/wiki/File:Alphabets_-_Ghanaian_Sign_Language.webm)                                    | CC0          |
 | [WIKITONGUES: Mónica signing Spanish Sign Language](https://commons.wikimedia.org/wiki/File:WIKITONGUES-_M%C3%B3nica_signing_Spanish_Sign_Language.webm) | CC BY-SA 4.0 |
+
+La forma del rostro del avatar (`src/avatar/rostro.js`) es el promedio simétrico de las tres personas que
+aparecen en esos dos videos y en el ejemplo del Servicio Meteorológico. No es la cara de ninguna.

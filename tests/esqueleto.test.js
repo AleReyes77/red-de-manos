@@ -77,3 +77,15 @@ test('siempre queda a los mismos cuadros por segundo', () => {
   assert.equal(g.datos.length, g.n * N_CANALES);
   assert.ok(g.datos.every(Number.isFinite));
 });
+
+test('sin ver la cara, la cabeza sigue en su lugar pero sin gesto', () => {
+  const g = persona(2),
+    antes = poseEn(g, 9).cabeza;
+  for (let i = 10; i < g.n; i++) g.hay[i] &= ~HAY.cara;
+  const p = poseEn(g, 25).cabeza;
+  assert.ok(antes?.cara);
+  assert.equal(p?.cara, null, 'un gesto viejo podría cambiar el significado');
+  p?.pos.forEach((v, i) => cerca(v, antes.pos[i], 0.02));
+  g.hay.forEach((_, i) => (g.hay[i] &= ~HAY.cara));
+  assert.equal(poseEn(g, 25).cabeza, null);
+});
