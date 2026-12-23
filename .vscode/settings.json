@@ -1,0 +1,14 @@
+{
+  // Puerto fijo: el navegador guarda la identidad y los mensajes de cada teléfono
+  // por puerto; con uno distinto cada vez, la app parecería recién instalada.
+  "liveServer.settings.port": 5530,
+
+  // Este proyecto usa Prettier; sin esto, Biome avisa de que no encuentra su programa.
+  "biome.enabled": false,
+
+  // La app Android se compila con android/gradlew. Aquí Java solo se colorea y se
+  // revisa la sintaxis: sin el SDK de Android, todo lo demás saldría como error.
+  "java.server.launchMode": "LightWeight",
+  "java.import.gradle.enabled": false,
+  "gradle.autoDetect": "off"
+}

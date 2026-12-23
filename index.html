@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Ninguna conexión sale de este equipo. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Red de Manos: laboratorio</title>
+    <link rel="icon" href="icono.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="src/estilo.css" />
+    <link rel="stylesheet" href="src/lab/lab.css" />
+    <script type="module" src="src/lab/lab.js"></script>
+  </head>
+  <body>
+    <div class="marco">
+      <header class="cabeza">
+        <h1>Red de Manos</h1>
+        <p>
+          Mensajes en señas sin internet: viaja el movimiento, no el video, y pasa de teléfono en
+          teléfono.
+        </p>
+      </header>
+
+      <main>
+        <section aria-label="Captura y avatar">
+          <div class="escena">
+            <div class="ventana">
+              <video id="video" muted playsinline loop></video>
+              <p class="rotulo">
+                <b id="rot-video">Video original</b><span id="rot-video-2"></span>
+              </p>
+              <div class="grabando" id="grabando" hidden></div>
+              <div class="aviso" id="aviso" role="status" hidden></div>
+            </div>
+            <div class="ventana">
+              <canvas
+                id="avatar"
+                aria-label="Avatar que repite la seña. Arrastra para verlo de lado."
+              ></canvas>
+              <p class="rotulo"><b>Lo que ve quien recibe</b><span id="rot-avatar"></span></p>
+            </div>
+          </div>
+          <div class="mandos">
+            <div class="grupo">
+              <button class="boton" id="camara">Usar mi cámara</button>
+              <button class="boton rojo" id="grabar" hidden>Grabar seña</button>
+              <button class="boton claro" id="abrir">Abrir un video</button>
+              <button class="boton claro" id="ejemplo" hidden>Volver al ejemplo</button>
+              <input type="file" id="archivo" accept="video/*" hidden />
+            </div>
+            <div class="grupo">
+              <label class="campo"
+                >Calidad
+                <select id="calidad">
+                  <option value="0">Mínima</option>
+                  <option value="1" selected>Normal</option>
+                  <option value="2">Fina</option>
+                  <option value="3">Muy fina</option>
+                </select>
+              </label>
+              <button
+                class="boton claro"
+                id="solo-base"
+                aria-pressed="false"
+                title="Muestra lo que se ve cuando solo llegó la primera capa"
+              >
+                Solo la capa base
+              </button>
+              <button class="boton claro" id="lento" aria-pressed="false">Más lento</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="peso" aria-labelledby="t-peso">
+          <div class="cuadros" id="cuadros" aria-hidden="true"></div>
+          <div>
+            <h2 id="t-peso">El mismo mensaje, a escala</h2>
+            <p>El área de cada cuadro son sus bytes. El rojo es todo lo que viaja por la red.</p>
+            <dl class="datos" id="datos"></dl>
+          </div>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-mapa">
+          <h2 id="t-mapa">Cómo llega sin internet</h2>
+          <p>
+            Estos teléfonos ejecutan el mismo motor que la app y se pasan los bytes de la seña de
+            arriba. Arrastra uno para moverlo y tócalo para apagarlo. Quien camina entre los dos
+            grupos lleva el mensaje consigo.
+          </p>
+          <div class="mandos">
+            <button class="boton rojo" id="emergencia" disabled>Enviar emergencia</button>
+            <button class="boton claro" id="caminar" aria-pressed="true">
+              Alguien camina entre los grupos
+            </button>
+            <button class="boton claro" id="reiniciar">Empezar de nuevo</button>
+          </div>
+          <svg
+            class="mapa"
+            id="mapa"
+            viewBox="0 0 1184 470"
+            role="group"
+            aria-label="Mapa de teléfonos"
+          ></svg>
+          <p class="resultado" id="resultado" role="status"></p>
+          <p>
+            Cada enlace simulado mueve 20 KB por segundo y alcanza 30 metros. Son supuestos: la
+            velocidad real depende de los teléfonos y de las paredes. Quien camina va acelerado para
+            no hacerte esperar.
+          </p>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-tel">
+          <h2 id="t-tel">La app en dos teléfonos</h2>
+          <p>
+            Es la misma app que se instala en Android. Aquí los dos teléfonos se hablan entre sí
+            dentro de esta página en lugar de usar Bluetooth.
+          </p>
+          <button class="boton" id="abrir-telefonos">Encender los dos teléfonos</button>
+          <div class="telefonos" id="telefonos"></div>
+        </section>
+      </main>
+
+      <footer class="pie">
+        <p>
+          El ejemplo está en lengua de señas estadounidense (ASL), no en Idioma de Señas de
+          Nicaragua: es un fragmento de «Lightning Safety for the Deaf and Hard of Hearing
+          Community», del Servicio Meteorológico de EE. UU., de dominio público.
+        </p>
+        <p>
+          Red de Manos no traduce: transmite lo que la persona seña. Es un prototipo y no sustituye
+          a los servicios de emergencia.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

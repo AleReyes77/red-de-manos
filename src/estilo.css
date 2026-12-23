@@ -1,0 +1,53 @@
+/* Base compartida por el laboratorio y la app. */
+:root {
+  --telon: #12506b;
+  --telon-hondo: #0b3b50;
+  --papel: #eef3f1;
+  --blanco: #fff;
+  --tinta: #0c2530;
+  --tinta-2: #4a6470;
+  --linea: #c9d6d4;
+  --maiz: #ffc42e;
+  --hoja: #1f7f5c;
+  --alerta: #d8321f;
+  --letra: Bahnschrift, 'DIN Alternate', 'Roboto', 'Segoe UI', system-ui, sans-serif;
+  --letra-ancha: Bahnschrift, 'DIN Condensed', 'Roboto Condensed', 'Roboto', system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 400 17px/1.5 var(--letra);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--maiz);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--tinta);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

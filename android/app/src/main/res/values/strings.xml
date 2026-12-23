@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Red de Manos</string>
+    <string name="canal_malla">Red encendida</string>
+    <string name="canal_alertas">Señas y llamadas</string>
+    <string name="malla_buscando">Buscando teléfonos cerca</string>
+    <plurals name="malla_cerca">
+        <item quantity="one">%d teléfono cerca</item>
+        <item quantity="many">%d teléfonos cerca</item>
+        <item quantity="other">%d teléfonos cerca</item>
+    </plurals>
+    <string name="apagar">Apagar</string>
+    <string name="aviso_emergencia">🆘 Emergencia</string>
+    <string name="aviso_mensaje">Nueva seña</string>
+    <string name="aviso_llamada">Te están llamando</string>
+    <string name="webview_viejo">Este teléfono necesita una versión más nueva de «Android System WebView». Actualízala en Play Store una vez, con internet, y vuelve a abrir la app.</string>
+</resources>

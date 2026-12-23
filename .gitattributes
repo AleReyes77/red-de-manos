@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.wasm binary
+*.task binary
+*.sena binary
+*.mp4 binary
+vendor/** -diff linguist-vendored
+src/core/codec/priors.js linguist-generated

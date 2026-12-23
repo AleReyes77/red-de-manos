@@ -1,0 +1,7 @@
+vendor/
+models/
+dist/
+android/build/
+android/app/build/
+package-lock.json
+src/core/codec/priors.js

@@ -1,0 +1,19 @@
+{
+  "name": "red-de-manos",
+  "version": "0.1.0",
+  "description": "Mensajes y llamadas en lengua de señas sin internet: viaja el movimiento, no el video.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tools/servidor.js",
+    "test": "node --test",
+    "check": "tsc -p tsconfig.json",
+    "instalar": "node tools/instalar.js"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

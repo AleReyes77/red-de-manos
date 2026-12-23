@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+// El teléfono usa los mismos archivos que la laptop: aquí solo se copian.
+def web = layout.buildDirectory.dir('web')
+def copiarWeb = tasks.register('copiarWeb', Sync) {
+    from(rootProject.file('..')) {
+        include 'app.html', 'icono.svg', 'src/estilo.css', 'src/app/**', 'src/avatar/**', 'src/capture/**', 'src/core/**', 'vendor/**', 'models/**'
+        exclude 'src/core/mesh/simulador.js', 'src/core/metrics.js', '**/*.d.ts', '**/*.d.mts'
+    }
+    into web
+}
+
+android {
+    namespace = 'ni.reddemanos.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'ni.reddemanos.app'
+        minSdk = 29       // Android 10: canales L2CAP por Bluetooth LE
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    androidResources {
+        noCompress += ['task', 'wasm']
+    }
+    sourceSets {
+        main { assets.directories.add(web.get().asFile.path) }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
+}
+
+tasks.named('preBuild') { dependsOn copiarWeb }

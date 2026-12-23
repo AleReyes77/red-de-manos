@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La mano de icono.svg (64 unidades) dentro de la zona segura del ícono. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.1" android:scaleY="1.1" android:translateX="19.5" android:translateY="18">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M32,52L15,37M32,52L23,21M32,52L32,15M32,52L41,21M32,52L46,30" />
+        <path android:fillColor="#FFC42E" android:pathData="M10,36a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M18,20a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M27,13a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M36,20a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M42,29a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+        <path android:fillColor="#D8321F" android:pathData="M26,52a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    </group>
+</vector>
