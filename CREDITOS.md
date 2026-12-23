@@ -1,5 +1,8 @@
 # Créditos
 
+El código de Red de Manos es de Alejandro Reyes, bajo [AGPL-3.0-or-later](LICENSE). Lo que sigue es de
+terceros y conserva su propia licencia.
+
 ## Incluido en este repositorio
 
 | Qué                                                                                                                                     | De quién                                          | Licencia                                                                        |

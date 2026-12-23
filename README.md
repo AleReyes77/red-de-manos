@@ -103,6 +103,13 @@ cd android
 ./gradlew assembleDebug
 ```
 
+## License
+
+Copyright (C) 2026 Alejandro Reyes. Open source under [AGPL-3.0-or-later](LICENSE): you may use, study
+and modify it, but if you distribute your own version, or offer it as a service, you must publish its
+source under the same license. The bundled libraries and model keep their own licenses, listed in
+[CREDITOS.md](CREDITOS.md).
+
 ## Credits
 
 See [CREDITOS.md](CREDITOS.md).
