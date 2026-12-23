@@ -64,6 +64,21 @@ npm run rele
 Condiciones del alojamiento: conexión segura (`wss://`), WebSocket y **una sola instancia**, porque las
 fichas se juntan en memoria.
 
+### En Render, gratis
+
+`render.yaml` ya trae la configuración. Con una cuenta de Render, se abre
+[este enlace](https://render.com/deploy?repo=https://github.com/AleReyes77/red-de-manos), se revisa y se
+aprueba. Lo que hay que saber del plan gratis:
+
+- Se duerme tras 15 minutos sin nadie conectado y tarda cerca de un minuto en despertar. La app insiste
+  hasta que contesta, pero en una emergencia real ese minuto cuenta.
+- Render puede reiniciarlo en cualquier momento. Las llamadas por internet se cortan y los teléfonos vuelven
+  a conectarse solos.
+- Da 750 horas al mes, que se reparten entre todos los servicios gratis de la cuenta.
+- Los cambios del relevo no se despliegan solos: hay que pedirlo en Render.
+
+### Conectar la app
+
 Cuando exista la dirección:
 
 1. Ponla en `src/app/rele.js`: `export const RELE = 'wss://sitio/rele';`

@@ -389,6 +389,18 @@ test('sin relevo la malla sigue igual y se reintenta con calma', async () => {
   assert.deepEqual(a.nodo.cercanos, [b.id], 'apagar internet no corta lo cercano');
 });
 
+test('un relevo dormido que despierta al minuto se alcanza enseguida', async () => {
+  const m = new Mundo();
+  m.hayRele = false;
+  const xs = [];
+  // Varios, porque cada espera lleva algo de azar.
+  for (let i = 0; i < 6; i++) xs.push(await m.persona(i * 1000, 0));
+  await m.avanzar(60_000, 500);
+  m.hayRele = true;
+  const ms = await m.hasta(() => xs.every((x) => x.i.estado === 'conectado'), 60_000);
+  assert.ok(ms >= 0 && ms <= 14_000, `tardaron ${ms} ms`);
+});
+
 /* ---------- WebSocket ---------- */
 
 test('el relevo atiende WebSocket de verdad', async (t) => {

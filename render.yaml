@@ -1,0 +1,20 @@
+# Relevo de internet en el plan gratis de Render. Ver docs/internet.md.
+services:
+  - type: web
+    name: red-de-manos-relevo
+    runtime: node
+    plan: free
+    # La región más cercana a Centroamérica. No se puede cambiar después.
+    region: virginia
+    # No hay nada que instalar ni compilar: solo se revisa que el archivo se pueda leer.
+    buildCommand: node --check tools/rele.js
+    startCommand: node tools/rele.js
+    healthCheckPath: /salud
+    # Cada despliegue corta las llamadas en curso, así que se hace a mano.
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      # Render va delante: todos los teléfonos llegan con la misma dirección.
+      - key: POR_IP
+        value: '0'

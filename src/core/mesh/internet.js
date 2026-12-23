@@ -63,6 +63,9 @@ const REVISAR_MS = 1000;
 /** Tras cortar con alguien se espera un poco antes de volver a intentarlo. */
 const PAUSA_MS = 5000;
 const REINTENTO_MAX_MS = 60_000;
+/** Un relevo gratuito dormido tarda un minuto en despertar: al principio se insiste más seguido. */
+const REINTENTO_PRONTO_MS = 10_000;
+const INTENTOS_PRONTO = 12;
 export const INVITACION_MS = 10 * 60_000;
 export const LARGO_CODIGO = 6;
 
@@ -177,7 +180,8 @@ export class Internet {
   #conectar(abrir, t) {
     this.#oido = this.#dijo = t;
     // Se cuenta como fallo hasta que el relevo salude.
-    const espera = Math.min(REINTENTO_MAX_MS, 1000 * 2 ** this.#fallos++);
+    const tope = this.#fallos < INTENTOS_PRONTO ? REINTENTO_PRONTO_MS : REINTENTO_MAX_MS,
+      espera = Math.min(tope, 1000 * 2 ** this.#fallos++);
     this.#reintento = t + espera * (0.75 + Math.random() * 0.5);
     let cable;
     try {
