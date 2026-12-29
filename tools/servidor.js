@@ -53,6 +53,9 @@ const servidor = createServer((q, r) => {
     'cache-control': 'no-cache',
     'accept-ranges': 'bytes',
     'x-content-type-options': 'nosniff',
+    // Ninguna otra web puede mostrar el laboratorio dentro de un marco ni usar sus archivos.
+    'x-frame-options': 'DENY',
+    'cross-origin-resource-policy': 'same-origin',
     // Así la página sabe que puede pedirle el relevo; Go Live no lo trae.
     'x-relevo': 'si',
   };
